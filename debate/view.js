@@ -1,5 +1,5 @@
-import { topics } from "./topics.js";
-import { owner, other, phases } from "./game.js";
+import { topics } from "./topics.js?v=2";
+import { owner, other, phases } from "./game.js?v=2";
 
 const paths = {
   help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1",
@@ -104,7 +104,10 @@ function area(s,t) {
   ];
   return `<div class="frames">${frames.map(([n,ja,en])=>`<div><b class="letter">${n}</b><strong>${ja}</strong><p lang="en">${en}</p></div>`).join("")}</div>`;
 }
-const ending = (t,agree) => t.motion[0].toLowerCase()+ (agree?t.motion.slice(1):(t.against||t.motion.slice(1).replace(" should "," should not ")));
+function ending(t,agree) {
+  const idea = t.motion[0].toLowerCase()+t.motion.slice(1);
+  return agree ? idea : t.against || idea.replace(" should "," should not ");
+}
 function reply(s,t){
   return `<div class="reply">
     <b>相手の意見を受ける</b><p lang="en">I understand what you mean, but …</p>
@@ -134,7 +137,12 @@ export function hints(s,speaking){
   return modalFrame("話すときのヒント",`<div class="info"><strong>聞き返す</strong><p class="english">Could you say that again?<br>Do you mean …?</p></div>
   <div class="info"><strong>${speaking?"自分の立場":"反論"}のキーワード</strong><div class="words">${t[speaking?s.stance:(s.stance==="pro"?"con":"pro")].words.map(w=>`<span>${w}</span>`).join("")}</div></div>
   <div class="info"><strong>Lesson 9 の表現</strong><p class="english">Students who … <small>〜する生徒</small><br>It helps students … <small>生徒が〜するのに役立つ</small></p><p>get enough sleep / stay up late / concentrate better / improve your mood / feel less stress</p></div>
-  <div class="info"><strong>意見を受けて、切り返す</strong><p class="english">That’s true, but …<br>I understand what you mean, but …</p><p>例外を挙げる・解決策を示す・優先順位を示す</p></div>
+  <div class="info"><strong>意見を受けて、切り返す</strong><p class="english">That’s true, but …<br>I understand what you mean, but …</p><p>例外を挙げる・解決策を示す・優先順位を示す</p>
+  <details><summary>「毎日の運動」で3つの切り返し方を見る</summary>
+    <b>例外を挙げる</b><p class="english">Some students already walk to school every day.</p>
+    <b>解決策を示す</b><p class="english">We can exercise at home on snowy days.</p>
+    <b>優先順位を示す</b><p class="english">I think getting enough sleep is more important than exercising every day.</p>
+  </details></div>
   ${s.topic===0 && speaking && s.stance==="pro"?`<details><summary>練習用のAREAの例</summary><p class="english">I agree with the idea.<br>Exercise helps us reduce stress.<br>For example, I walk my dog after I finish my homework. I always feel better after our walk.<br>So, I think high school students should exercise every day.</p></details>`:""}`);
 }
 export function practice(s,seat,memos,covered) {
@@ -152,12 +160,12 @@ export function practice(s,seat,memos,covered) {
   let middle;
   if(speaking) middle=prep||claim?area(s,t):reply(s,t);
   else middle=respond?`<div class="counter"><b>自分の反論に、どう答えてくれた？</b><p>例外・解決策・優先順位のどれに近いかを考えよう。</p><div class="quote"><strong>最後にひと言</strong><p lang="en">Thank you for sharing your ideas!</p></div></div>`:counter(t,s);
-  const who=shared?`${speaking?"話し手":"聞き手"} ${role(me)}`:speaking?"あなた":"相手";
+  const who=shared?`話し手 ${role(s.speaker)}`:speaking?"あなた":"相手";
   const status=prep?`<span class="timer">${icon("clock")}<span id="timer">1:00</span></span>`:`<span class="turn ${mine?"yellow":"purple"}">${icon(mine?"mic":"phones")}${shared?role(active):mine?"あなた":"相手"}のターン</span>`;
   return `${round(s,shared,seat)}${guide}${question}
     <div class="board"><section class="card support">
       <div class="row"><h2>${title}</h2>${status}</div>
-      <p class="position">${who}の立場　<b>${stance(s.stance)}（${s.stance==="pro"?"Agree":"Disagree"}）</b>${!speaking?"　← この意見に反論":""}</p>
+      <p class="position">${who}の立場　<b>${stance(s.stance)}（${s.stance==="pro"?"Agree":"Disagree"}）</b>${!speaking && !respond?"　← この意見に反論":""}</p>
       ${middle}</section>${shared?`<aside class="card notes"><h3>${icon("book")}ワークシートを使おう</h3><p>${speaking?"理由と具体例のメモを確認しよう。":"相手の理由をメモして、気になるところを探そう。"}</p><p class="english">Could you say that again?<br>Do you mean …?</p></aside>`:notes(s,speaking,memos)}</div>
     <div class="bar">${button("hints","表現ヒント","secondary","book")}
     ${mine?button("pass",prep?"準備OK・主張を始める":respond?"切り返しを終える":"話し終えた・相手に渡す","primary yellow",respond?"check":"arrow"):

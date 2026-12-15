@@ -3,6 +3,7 @@
 export const topics = [
   {
     title: "毎日の運動",
+    against: "high school students don’t have to exercise every day.",
     motion: "High school students should exercise every day.",
     ja: "高校生は毎日運動すべきだ。",
     pro: {
@@ -49,6 +50,7 @@ export const topics = [
   },
   {
     title: "夜10時以降のスマホ",
+    against: "high school students should be able to use their phones after 10 p.m.",
     motion: "High school students should stop using smartphones after 10 p.m.",
     ja: "高校生は夜10時以降、スマホを使うのをやめるべきだ。",
     pro: {
@@ -64,6 +66,7 @@ export const topics = [
   },
   {
     title: "宿題の量",
+    against: "high schools should give students the same amount of homework as now.",
     motion: "High schools should give students less homework.",
     ja: "高校は、今よりも宿題の量を減らすべきだ。",
     pro: {

@@ -1,7 +1,7 @@
-import { topics } from "./topics.js";
-import { initial, advance, validState, owner } from "./game.js";
+import { topics } from "./topics.js?v=2";
+import { initial, advance, validState, owner } from "./game.js?v=2";
 import { Room, newCode, newKey } from "./room.js";
-import * as ui from "./view.js";
+import * as ui from "./view.js?v=2";
 
 const $ = s=>document.querySelector(s);
 const root=$("#app"), dialog=$("#modal");
@@ -59,6 +59,14 @@ function sync(){
 }
 function change(next) {
   const previous=game;
+  if(previous.phase==="review" && next.phase==="review" &&
+      next.ready.length && !next.ready.includes(session.seat) && session.seat!=="shared" &&
+      root.querySelector(".review")) {
+    // The partner is ready. Leave this student's keyboard, text and button in place.
+    game=next;
+    save();
+    return;
+  }
   pending=false;
   clearTimeout(pendingTimer);
   if(next.phase==="choose" && previous.phase==="review"){
@@ -67,7 +75,7 @@ function change(next) {
   }
   covered=session.seat==="shared" && ["counter","reply"].includes(next.phase);
   game=next;
-  guard=performance.now()+480;
+  guard=previous.phase==="prep" && next.phase==="claim" ? performance.now()+450 : 0;
   save();
   const keep=previous.phase==="prep" && game.phase==="claim";
   if(!keep && dialog.open && !$("#exit-confirm")) dialog.close();
@@ -134,7 +142,8 @@ function connect(){
       }
     },
     end() {
-      if(game.phase==="review") {
+      if(game.phase!=="choose" || game.round===2) {
+        session.finished=true;
         status="finished";
         room=null;
         save();
@@ -180,7 +189,7 @@ function onClick(e) {
     render(false);
     return;
   }
-  if(["pass","ready","reveal"].includes(act) && performance.now()<guard) return;
+  if(["pass","reveal"].includes(act) && performance.now()<guard) return;
   switch(act){
     case "host": reset("host");break;
     case "join": show(ui.joinForm());break;
@@ -214,7 +223,7 @@ function onClick(e) {
       render(false);break;
     }
     case "start": dispatch("pick",draft);break;
-    case "reveal":covered=false; guard=performance.now()+500;save();render();break;
+    case "reveal":covered=false; guard=performance.now()+400;save();render();break;
     case "pass": dispatch("next");break;
     case "ready": dispatch("ready");break;
   }
@@ -242,7 +251,8 @@ function boot() {
     && ["host","guest","shared"].includes(data.session?.seat)
     && (data.session.seat==="shared" || /^\d{6}$/.test(data.session.code))) {
     ({game,session,memos,covered}=data);
-    if(session.seat==="shared"){status="online";render();}
+    if(session.finished){status="finished";finished();}
+    else if(session.seat==="shared"){status="online";render();}
     else connect();
     return;
   }

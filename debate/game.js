@@ -1,4 +1,4 @@
-import { topics } from "./topics.js";
+import { topics } from "./topics.js?v=2";
 
 export const phases = ["choose","prep","claim","counter","reply","review"];
 export const other = seat => seat === "host" ? "guest" : "host";
@@ -21,7 +21,11 @@ export function owner(s) {
 }
 // Only the room creator advances this state. A repeated or out-of-turn action is ignored.
 export function advance(s, seat, a, now = Date.now()) {
-  if (!["host","guest"].includes(seat) || !a || s.rev !== a.rev) return s;
+  if (!["host","guest"].includes(seat) || !a) return s;
+  // Both students can tap "ready" before either sees the other student's action.
+  const simultaneous = a.kind === "ready" && s.phase === "review"
+    && s.ready[0] === other(seat) && a.rev === s.rev - 1;
+  if (s.rev !== a.rev && !simultaneous) return s;
   const changed = fields => ({...s, ...fields, rev:s.rev+1});
   if (s.phase === "review") {
     if (a.kind !== "ready" || s.ready.includes(seat)) return s;
