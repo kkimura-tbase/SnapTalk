@@ -1,5 +1,5 @@
 // PeerJS provides signaling. The data channel carries only control messages, never notes or audio.
-const prefix = "mini-debate-st-2-";
+const prefix = "mini-debate-st-3-";
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export const newCode = () => String(100000 + random()%900000);
 export const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), x=>x.toString(16).padStart(2,"0")).join("");
@@ -61,7 +61,7 @@ export class Room {
         if(!this.link) this.events.status(this.s.key?"reconnecting":"invite");
       } else if(!this.link){
         const conn=peer.connect(prefix+this.s.code, {
-          serialization:"json",reliable:true,metadata:{version:2,key:this.s.key}
+          serialization:"json",reliable:true,metadata:{version:3,key:this.s.key}
         });
         if(conn) this.listen(conn,peer);
         else this.retry();
@@ -96,7 +96,7 @@ export class Room {
       if(!live()) {conn.close();return;}
       if(this.host) {
         const meta=conn.metadata;
-        if(this.link?.open || meta?.version!==2 || typeof meta.key!=="string" ||
+        if(this.link?.open || meta?.version!==3 || typeof meta.key!=="string" ||
           !/^[a-f0-9]{32}$/.test(meta.key) || (this.s.key && meta.key!==this.s.key)) {
           try { conn.send({t:"full"}); } finally { setTimeout(()=>conn.close(),600); }
           return;

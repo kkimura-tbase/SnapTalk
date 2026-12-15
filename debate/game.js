@@ -1,6 +1,6 @@
-import { topics } from "./topics.js?v=2";
+import { topics } from "./topics.js?v=3";
 
-export const phases = ["choose","prep","claim","counter","reply","review"];
+export const phases = ["choose","stance","prep","claim","counter","reply","review"];
 export const other = seat => seat === "host" ? "guest" : "host";
 export const initial = () => ({
   rev: 0, round: 1, phase: "choose", speaker: "guest", topic: -1,
@@ -11,7 +11,7 @@ export function validState(s) {
     && phases.includes(s.phase) && s.speaker === (s.round === 1 ? "guest" : "host")
     && Number.isInteger(s.previous) && s.previous >= -1 && s.previous < topics.length
     && (s.phase === "choose" ? s.topic === -1 && s.stance === "" :
-      Number.isInteger(s.topic) && !!topics[s.topic] && ["pro","con"].includes(s.stance))
+      Number.isInteger(s.topic) && !!topics[s.topic] && (s.phase==="stance" ? s.stance==="" : ["pro","con"].includes(s.stance)))
     && Number.isSafeInteger(s.until) && Array.isArray(s.ready)
     && s.ready.length <= 1 && s.ready.every(x => ["host","guest"].includes(x));
 }
@@ -35,11 +35,21 @@ export function advance(s, seat, a, now = Date.now()) {
   if (a.kind === "time" && seat === "host" && s.phase === "prep" && now >= s.until) {
     return changed({phase:"claim",until:0});
   }
+  if (s.phase === "stance" && a.kind === "repick" && seat === other(s.speaker)) {
+    return changed({phase:"choose",topic:-1});
+  }
   if (seat !== owner(s)) return s;
   if (s.phase === "choose") {
     if (a.kind !== "pick" || !Number.isInteger(a.topic) || !topics[a.topic]
-      || !["pro","con"].includes(a.stance) || (s.round===2 && s.previous===a.topic)) return s;
-    return changed({phase:"prep",topic:a.topic,stance:a.stance,until:now+60000});
+      || (s.round===2 && s.previous===a.topic)) return s;
+    return changed({phase:"stance",topic:a.topic});
+  }
+  if (s.phase === "stance") {
+    if (a.kind !== "side" || !["pro","con"].includes(a.stance)) return s;
+    return changed({phase:"prep",stance:a.stance,until:now+60000});
+  }
+  if (s.phase === "prep" && a.kind === "rethink") {
+    return changed({phase:"stance",stance:"",until:0});
   }
   if (a.kind !== "next") return s;
   return changed({phase:phases[phases.indexOf(s.phase)+1],until:0});

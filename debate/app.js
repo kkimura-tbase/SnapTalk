@@ -1,13 +1,13 @@
-import { topics } from "./topics.js?v=2";
-import { initial, advance, validState, owner } from "./game.js?v=2";
-import { Room, newCode, newKey } from "./room.js";
-import * as ui from "./view.js?v=2";
+import { topics } from "./topics.js?v=3";
+import { initial, advance, validState, owner, other } from "./game.js?v=3";
+import { Room, newCode, newKey } from "./room.js?v=3";
+import * as ui from "./view.js?v=3";
 
 const $ = s=>document.querySelector(s);
 const root=$("#app"), dialog=$("#modal");
-const storage="snaptalk-mini-debate-v2";
+const storage="snaptalk-mini-debate-v3";
 let session=null, game=initial(), room=null, status="home", error="";
-let memos={1:{},2:{}}, draft={topic:-1,stance:""}, covered=false;
+let memos={1:{},2:{}}, option=1, covered=false;
 let pending=false, offset=0, messageTimer, pendingTimer, guard=0;
 function save() {
   try {
@@ -35,9 +35,10 @@ function render(scroll=true) {
   else if(status!=="online") html=ui.lobby(status,session,error);
   else {
     const seat=session.seat;
-    if(game.phase==="choose") html=ui.selection(game,seat,draft);
-    else if(game.phase==="review") html=ui.review(game,seat,memos[game.round]);
-    else html=ui.practice(game,seat,memos[game.round],covered);
+    if(covered && seat==="shared") html=ui.handoff(game);
+    else if(["choose","stance"].includes(game.phase)) html=ui.selection(game,seat);
+    else if(game.phase==="review") html=ui.review(game,seat);
+    else html=ui.practice(game,seat,memos[game.round],option);
   }
   root.innerHTML=html;
   if(scroll) {
@@ -70,24 +71,17 @@ function change(next) {
   pending=false;
   clearTimeout(pendingTimer);
   if(next.phase==="choose" && previous.phase==="review"){
-    draft={topic:-1,stance:""};
+    option=1;
     if(next.round===1) memos={1:{},2:{}};
   }
-  covered=session.seat==="shared" && ["counter","reply"].includes(next.phase);
+  covered=session.seat==="shared" && (["counter","reply"].includes(next.phase) ||
+    (next.phase==="stance" && previous.phase==="choose"));
   game=next;
-  guard=previous.phase==="prep" && next.phase==="claim" ? performance.now()+450 : 0;
+  guard=(previous.phase==="prep" && next.phase==="claim") ||
+    (previous.phase==="stance" && next.phase==="prep") || covered ? performance.now()+400 : 0;
   save();
-  const keep=previous.phase==="prep" && game.phase==="claim";
-  if(!keep && dialog.open && !$("#exit-confirm")) dialog.close();
-  // Keep a listener's private memo and cursor intact while the speaker advances.
-  const focused=document.activeElement;
-  const field=focused?.dataset?.note, start=focused?.selectionStart, end=focused?.selectionEnd;
-  const pause=field && game.round===previous.round && game.phase!=="review";
-  render(!pause);
-  if(pause) {
-    const el=$(`[data-note="${field}"]`);
-    if(el) { el.focus({preventScroll:true}); el.setSelectionRange(start,end); }
-  }
+  if(dialog.open && !$("#exit-confirm")) dialog.close();
+  render();
 }
 function apply(seat,a) {
   const next=advance(game,seat,a);
@@ -109,7 +103,7 @@ function dispatch(kind,extra={}) {
     if(kind==="ready") {
       apply("host",action);
       apply("guest",{kind,rev:game.rev});
-    } else apply(owner(game),action);
+    } else apply(kind==="repick"?other(game.speaker):owner(game),action);
   } else apply("host",action);
 }
 function connect(){
@@ -168,7 +162,7 @@ function reset(start=null,code="") {
   room?.stop(true);
   room=null;
   game=initial(); covered=false; offset=0;
-  draft={topic:-1,stance:""}; memos={1:{},2:{}};
+  option=1; memos={1:{},2:{}};
   status="home"; error=""; pending=false; clearTimeout(pendingTimer);
   session=start?{seat:start,code:start==="host"?newCode():code,key:start==="guest"?newKey():"",paired:false}:null;
   history.replaceState(null,"",location.pathname+location.search);
@@ -183,13 +177,14 @@ function onClick(e) {
   const b=e.target.closest("button");
   if(!b || b.disabled) return;
   const act=b.dataset.act;
-  if(b.dataset.topic || b.dataset.side){
-    if(b.dataset.topic) draft.topic=Number(b.dataset.topic);
-    if(b.dataset.side) draft.stance=b.dataset.side;
-    render(false);
+  if(["pass","reveal"].includes(act) && performance.now()<guard) return;
+  if(b.dataset.topic!==undefined) return dispatch("pick",{topic:Number(b.dataset.topic)});
+  if(b.dataset.side) return dispatch("side",{stance:b.dataset.side});
+  if(b.dataset.way!==undefined) {
+    option=Number(b.dataset.way);
+    ui.setWay(option);
     return;
   }
-  if(["pass","reveal"].includes(act) && performance.now()<guard) return;
   switch(act){
     case "host": reset("host");break;
     case "join": show(ui.joinForm());break;
@@ -197,7 +192,11 @@ function onClick(e) {
     case "topics": show(ui.motionList());break;
     case "help": show(ui.help());break;
     case "close": dialog.close();break;
-    case "history": show(ui.historyView(memos));break;
+    case "history": show(ui.historyView(memos,game.round));break;
+    case "motion": show(ui.topicInfo(game));break;
+    case "notes": show(ui.notes(game,session.seat===game.speaker,memos[game.round]));break;
+    case "counterHint": show(ui.counterHint(game));break;
+    case "repick": case "rethink": dispatch(act);break;
     case "hints": show(ui.hints(game,session.seat==="shared"?owner(game)===game.speaker:session.seat===game.speaker));break;
     case "leave":
       if(!session.paired && session.seat!=="shared"){reset();break;}
@@ -218,11 +217,8 @@ function onClick(e) {
     }
     case "random": {
       const ids=topics.map((_,i)=>i).filter(i=>i>0 && (game.round===1||game.previous!==i));
-      draft.topic=ids[Math.floor(Math.random()*ids.length)];
-      draft.stance=Math.random()<.5?"pro":"con";
-      render(false);break;
+      dispatch("pick",{topic:ids[Math.floor(Math.random()*ids.length)]});break;
     }
-    case "start": dispatch("pick",draft);break;
     case "reveal":covered=false; guard=performance.now()+400;save();render();break;
     case "pass": dispatch("next");break;
     case "ready": dispatch("ready");break;
@@ -231,7 +227,15 @@ function onClick(e) {
 document.addEventListener("click",onClick);
 document.addEventListener("input",e=>{
   const k=e.target.dataset.note;
-  if(k) {memos[game.round][k]=e.target.value;save();}
+  if(!k) return;
+  memos[game.round][k]=e.target.value;
+  save();
+  const preview=$("#preview");
+  if(preview) {
+    const text=ui.preview(game,session.seat===game.speaker,memos[game.round]);
+    preview.hidden=!text;
+    preview.querySelector("span").textContent=text;
+  }
 });
 dialog.addEventListener("submit",e=>{
   e.preventDefault();
