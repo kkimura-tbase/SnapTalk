@@ -1,0 +1,252 @@
+import { topics } from "./topics.js";
+import { initial, advance, validState, owner } from "./game.js";
+import { Room, newCode, newKey } from "./room.js";
+import * as ui from "./view.js";
+
+const $ = s=>document.querySelector(s);
+const root=$("#app"), dialog=$("#modal");
+const storage="snaptalk-mini-debate-v2";
+let session=null, game=initial(), room=null, status="home", error="";
+let memos={1:{},2:{}}, draft={topic:-1,stance:""}, covered=false;
+let pending=false, offset=0, messageTimer, pendingTimer, guard=0;
+function save() {
+  try {
+    if(session) sessionStorage.setItem(storage,JSON.stringify({session,game,memos,covered,at:Date.now()}));
+    else sessionStorage.removeItem(storage);
+  } catch { /* Notes can remain in memory when storage is unavailable. */ }
+}
+function tell(message) {
+  const box=$("#notice");
+  clearTimeout(messageTimer);
+  box.textContent=message;
+  box.hidden=false;
+  messageTimer=setTimeout(()=>box.hidden=true,3200);
+}
+function show(html) {
+  dialog.innerHTML=html;
+  if(!dialog.open) dialog.showModal();
+  dialog.scrollTop=0;
+  $("#code")?.focus();
+}
+function render(scroll=true) {
+  $("#nav").innerHTML=ui.nav(session,status);
+  let html;
+  if(!session) html=ui.home();
+  else if(status!=="online") html=ui.lobby(status,session,error);
+  else {
+    const seat=session.seat;
+    if(game.phase==="choose") html=ui.selection(game,seat,draft);
+    else if(game.phase==="review") html=ui.review(game,seat,memos[game.round]);
+    else html=ui.practice(game,seat,memos[game.round],covered);
+  }
+  root.innerHTML=html;
+  if(scroll) {
+    window.scrollTo(0,0);
+    root.focus({preventScroll:true});
+  }
+  tick();
+}
+function tick() {
+  if(status!=="online" || game.phase!=="prep") return;
+  const seconds=Math.max(0,Math.min(60,Math.ceil((game.until-Date.now()-offset)/1000)));
+  const label=$("#timer");
+  if(label) label.textContent=seconds===60?"1:00":"0:"+String(seconds).padStart(2,"0");
+  if(seconds===0 && session.seat!=="guest") apply("host",{kind:"time",rev:game.rev});
+}
+setInterval(tick,250);
+function sync(){
+  if(session?.seat==="host" && status==="online") room.send({t:"state",game,clock:Date.now()});
+}
+function change(next) {
+  const previous=game;
+  pending=false;
+  clearTimeout(pendingTimer);
+  if(next.phase==="choose" && previous.phase==="review"){
+    draft={topic:-1,stance:""};
+    if(next.round===1) memos={1:{},2:{}};
+  }
+  covered=session.seat==="shared" && ["counter","reply"].includes(next.phase);
+  game=next;
+  guard=performance.now()+480;
+  save();
+  const keep=previous.phase==="prep" && game.phase==="claim";
+  if(!keep && dialog.open && !$("#exit-confirm")) dialog.close();
+  // Keep a listener's private memo and cursor intact while the speaker advances.
+  const focused=document.activeElement;
+  const field=focused?.dataset?.note, start=focused?.selectionStart, end=focused?.selectionEnd;
+  const pause=field && game.round===previous.round && game.phase!=="review";
+  render(!pause);
+  if(pause) {
+    const el=$(`[data-note="${field}"]`);
+    if(el) { el.focus({preventScroll:true}); el.setSelectionRange(start,end); }
+  }
+}
+function apply(seat,a) {
+  const next=advance(game,seat,a);
+  if(next!==game) change(next);
+  sync();
+}
+function dispatch(kind,extra={}) {
+  if(!session || status!=="online" || pending) return;
+  const action={kind,rev:game.rev,...extra};
+  if(session.seat==="guest") {
+    pending=true;
+    pendingTimer=setTimeout(()=>{
+      if(!pending) return;
+      pending=false;
+      room?.retry();
+    },9000);
+    room.send({t:"action",action});
+  } else if(session.seat==="shared"){
+    if(kind==="ready") {
+      apply("host",action);
+      apply("guest",{kind,rev:game.rev});
+    } else apply(owner(game),action);
+  } else apply("host",action);
+}
+function connect(){
+  room?.stop();
+  pending=false;
+  clearTimeout(pendingTimer);
+  status=session.paired?"reconnecting":"connecting";
+  render();
+  room=new Room(session,{
+    status(value) {
+      status=value;
+      if(value==="online" && session.seat==="guest") return; // first host snapshot renders the guest
+      save();
+      render();
+      sync();
+    },
+    receive(d) {
+      if(session.seat==="host" && d.t==="action"){
+        apply("guest",d.action);
+      } else if(session.seat==="guest" && d.t==="state") {
+        if(!validState(d.game) || !Number.isFinite(d.clock)) return;
+        offset=d.clock-Date.now();
+        if(d.game.rev<game.rev) return;
+        if(d.game.rev===game.rev && d.game.phase===game.phase) {
+          pending=false;
+          clearTimeout(pendingTimer);
+          save();
+          render(false);
+        } else change(d.game);
+      }
+    },
+    end() {
+      if(game.phase==="review") {
+        status="finished";
+        room=null;
+        save();
+        finished();
+      } else {
+        reset();
+        tell("相手がルームを退出しました。");
+      }
+    },
+    error(message) {
+      status="error"; error=message;
+      render();
+    }
+  });
+}
+function finished() {
+  $("#nav").innerHTML=ui.nav(session,"finished");
+  root.innerHTML=`<section class="card center lobby"><h1>相手が退出しました</h1><p>自分のメモを確認してから終了できます。</p><div class="actions">${ui.button("history","メモを見る","primary yellow","note")}${ui.button("leave","終了する","secondary","exit")}</div></section>`;
+}
+function reset(start=null,code="") {
+  if(dialog.open) dialog.close();
+  room?.stop(true);
+  room=null;
+  game=initial(); covered=false; offset=0;
+  draft={topic:-1,stance:""}; memos={1:{},2:{}};
+  status="home"; error=""; pending=false; clearTimeout(pendingTimer);
+  session=start?{seat:start,code:start==="host"?newCode():code,key:start==="guest"?newKey():"",paired:false}:null;
+  history.replaceState(null,"",location.pathname+location.search);
+  save();
+  if(start && start!=="shared") connect();
+  else {
+    if(start==="shared") status="online";
+    render();
+  }
+}
+function onClick(e) {
+  const b=e.target.closest("button");
+  if(!b || b.disabled) return;
+  const act=b.dataset.act;
+  if(b.dataset.topic || b.dataset.side){
+    if(b.dataset.topic) draft.topic=Number(b.dataset.topic);
+    if(b.dataset.side) draft.stance=b.dataset.side;
+    render(false);
+    return;
+  }
+  if(["pass","ready","reveal"].includes(act) && performance.now()<guard) return;
+  switch(act){
+    case "host": reset("host");break;
+    case "join": show(ui.joinForm());break;
+    case "shared": reset("shared");break;
+    case "topics": show(ui.motionList());break;
+    case "help": show(ui.help());break;
+    case "close": dialog.close();break;
+    case "history": show(ui.historyView(memos));break;
+    case "hints": show(ui.hints(game,session.seat==="shared"?owner(game)===game.speaker:session.seat===game.speaker));break;
+    case "leave":
+      if(!session.paired && session.seat!=="shared"){reset();break;}
+      show(ui.modalFrame("練習を終了しますか？",`<p id="exit-confirm">このタブのメモは消えます。必要な内容はワークシートに写しておこう。</p><div class="actions">${ui.button("close","戻る","secondary","")}${ui.button("exit","終了する","primary yellow","exit")}</div>`));
+      break;
+    case "exit":reset();break;
+    case "retry":
+      if(session.seat==="guest" && !session.paired) {
+        const code=session.code;reset();show(ui.joinForm(code));
+      } else connect();
+      break;
+    case "copy": {
+      const url=location.origin+location.pathname+"#join="+session.code;
+      const fallback=()=>show(ui.modalFrame("招待リンク",`<input readonly id="url" value="${ui.esc(url)}"><p>リンクを選択してコピーしてください。</p>`));
+      if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>tell("招待リンクをコピーしました"),fallback);
+      else fallback();
+      break;
+    }
+    case "random": {
+      const ids=topics.map((_,i)=>i).filter(i=>i>0 && (game.round===1||game.previous!==i));
+      draft.topic=ids[Math.floor(Math.random()*ids.length)];
+      draft.stance=Math.random()<.5?"pro":"con";
+      render(false);break;
+    }
+    case "start": dispatch("pick",draft);break;
+    case "reveal":covered=false; guard=performance.now()+500;save();render();break;
+    case "pass": dispatch("next");break;
+    case "ready": dispatch("ready");break;
+  }
+}
+document.addEventListener("click",onClick);
+document.addEventListener("input",e=>{
+  const k=e.target.dataset.note;
+  if(k) {memos[game.round][k]=e.target.value;save();}
+});
+dialog.addEventListener("submit",e=>{
+  e.preventDefault();
+  const code=$("#code").value.normalize("NFKC").replace(/[\s-]/g,"");
+  if(!/^\d{6}$/.test(code)){
+    $("#input-error").textContent="数字を6桁入力してください。";$("#code").focus();return;
+  }
+  reset("guest",code);
+});
+window.addEventListener("pagehide",()=>{save();room?.stop();});
+window.addEventListener("pageshow",e=>{if(e.persisted && session && session.seat!=="shared" && status!=="finished") connect();});
+function boot() {
+  const invite=location.hash.match(/^#join=(\d{6})$/);
+  let data;
+  try { data=JSON.parse(sessionStorage.getItem(storage)); } catch {}
+  if(!invite && data && Date.now()-data.at<7200000 && validState(data.game)
+    && ["host","guest","shared"].includes(data.session?.seat)
+    && (data.session.seat==="shared" || /^\d{6}$/.test(data.session.code))) {
+    ({game,session,memos,covered}=data);
+    if(session.seat==="shared"){status="online";render();}
+    else connect();
+    return;
+  }
+  reset();
+  if(invite) show(ui.joinForm(invite[1]));
+}
+boot();
