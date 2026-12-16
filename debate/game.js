@@ -1,4 +1,4 @@
-import { topics } from "./topics.js?v=4";
+import { topics } from "./topics.js?v=5";
 
 export const durations = new Map([[30,"30秒"],[60,"1分"],[90,"1分30秒"],[120,"2分"],[180,"3分"],[300,"5分"],[0,"制限なし"]]);
 export const formatTime = seconds => `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;

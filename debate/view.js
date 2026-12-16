@@ -1,5 +1,5 @@
-import { topics } from "./topics.js?v=4";
-import { owner, other, durations, formatTime } from "./game.js?v=4";
+import { topics } from "./topics.js?v=5";
+import { owner, other, durations, formatTime } from "./game.js?v=5";
 
 const paths = {
   help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1",
@@ -59,10 +59,10 @@ export const help = () => modalFrame("練習の進め方",`<ol class="help">
   <li><b>聞き手がルームを作る</b><p>話し手は6桁のコードで参加します。</p></li>
   <li><b>聞き手が論題を選ぶ</b><p>初めてなら練習用の「0」がおすすめです。</p></li>
   <li><b>話し手が自分の立場を選ぶ</b><p>準備時間を選んでから、賛成か反対を押します。聞き手は逆の立場になります。</p></li>
-  <li><b>理由と具体例を考える</b><p>選んだヒントは主張の画面に残ります。準備中はタイマーを押すと残り時間を変えられます。</p></li>
+  <li><b>理由と具体例を考える</b><p>英語の「…」の続きを自分の言葉で考えよう。準備中はタイマーを押して時間を変更できます。</p></li>
   <li><b>主張 → 反論 → 切り返し</b><p>話し終えたら、黄色いボタンで相手に渡そう。</p></li>
   <li><b>役割を交代</b><p>2回目は別の論題で挑戦しよう。</p></li></ol>
-  <p class="muted">2台で共有するのは論題、立場、進行状況です。マイク・録音機能はありません。会話は対面や通話で行ってください。メモはこのタブだけに残り、退出時に消えます。</p>`);
+  <p class="muted">2台で共有するのは論題、立場、準備時間、進行状況です。マイク・録音機能はありません。会話は対面や通話で行ってください。メモはこのタブだけに残り、退出時に消えます。</p>`);
 export function lobby(status,s,error){
   const invite=status==="invite", fail=status==="error", again=status==="reconnecting";
   return `<section class="center card lobby">${image(s.seat==="guest")}
@@ -117,62 +117,6 @@ export function selection(s,seat){
     </div><p class="sub">立場を選ぶと準備が始まります。</p>`,"sidepick");
 }
 
-function ending(t,agree) {
-  const idea = t.motion[0].toLowerCase()+t.motion.slice(1);
-  return agree ? idea : t.against || idea.replace(" should "," should not ");
-}
-
-
-// A student's choices are private, just like notes. Only the timer and turns are shared.
-function planFor(s,memo) {
-  const guide=topics[s.topic][s.stance].ideas;
-  const plan=memo?.plan;
-  const same=plan?.topic===s.topic && plan?.stance===s.stance;
-  const r=same ? guide?.reasons[plan.r] : null;
-  const e=r?.examples[plan.e];
-  return {guide,r,e};
-}
-const keyword=part=>part.en.match(/\[([^\]]+)\]/)?.[1] || part.en;
-const sentence=part=>part.en.replace(/[\[\]]/g,"");
-const sample=(r,e)=>`<div class="sample">
-  <b>理由</b><p lang="en">This is because ${sentence(r)}.</p>
-  ${e?`<b>具体例</b><p lang="en">For example, ${sentence(e)}.</p>`:""}
-  <p>自分の経験に合わせて言い換えよう。</p></div>`;
-export function ideaExample(s,memo){
-  const {r,e}=planFor(s,memo);
-  return modalFrame("言い方の例",r ? sample(r,e) : "");
-}
-function pickIdeas(step,list){
-  return `<div class="ideas">${list.map((item,i)=>`<button data-idea="${step}" data-index="${i}">${item.ja}${icon("next")}</button>`).join("")}</div>`;
-}
-function picked(item,step,withKey=true){
-  return `<button class="picked" data-idea="${step}" data-index="-1" aria-label="${step==="r"?"理由":"具体例"}を選び直す　${item.ja}">
-    <b class="letter">${step.toUpperCase()}</b><span>${item.ja}${withKey?`<span lang="en">${keyword(item)}</span>`:""}</span><small>変更</small></button>`;
-}
-function brainstorm(s,memo) {
-  const {guide,r,e}=planFor(s,memo);
-  if(!guide) return ["理由と例を考えよう",info(topics[s.topic])];
-  if(!r) return ["理由を1つ選ぼう",`<div class="think">
-    <p>${guide.question}</p>${pickIdeas("r",guide.reasons)}
-    <small>自分で考えた理由でもOK</small></div>`];
-  if(!e) return ["具体例を選ぼう",`<div class="think">${picked(r,"r",false)}
-    <p>${r.ask}</p>${pickIdeas("e",r.examples)}</div>`];
-  return ["自分の言葉で言ってみよう",`<div class="think ready-plan">
-    ${picked(r,"r")}${picked(e,"e")}
-    ${smallAction("sample","言い方の例を見る","book")}</div>`];
-}
-export function selectIdea(s,memo,step,index){
-  const {guide,r}=planFor(s,memo);
-  if(!guide || !Number.isInteger(index)) return;
-  if(step==="r"){
-    if(index===-1) delete memo.plan;
-    else if(guide.reasons[index]) memo.plan={topic:s.topic,stance:s.stance,r:index};
-  }
-  if(step==="e" && r) {
-    if(index===-1) delete memo.plan.e;
-    else if(r.examples[index]) memo.plan.e=index;
-  }
-}
 function durationSelect(s) {
   return `<label class="duration">${icon("clock")}準備時間
     <select id="duration">${[...durations].map(([n,label])=>`<option value="${n}" ${n===s.duration?"selected":""}>${label}</option>`).join("")}</select>
@@ -187,43 +131,32 @@ function timer(s,mine){
   return mine?`<button class="timer" data-act="retime" aria-label="残り時間を変更">${content}${icon("next")}</button>`:`<span class="timer">${content}</span>`;
 }
 
-function frames(s,t,memo) {
-  const {r,e}=planFor(s,memo);
-  const agree=s.stance==="pro";
+// The opener reflects the speaker's choice. The rest stays open for the student.
+function frames(s) {
+  const prep=s.phase==="prep";
   const rows=[
-    ["A","主張",agree?"I agree with the idea.":"I disagree with the idea."],
-    ["R","理由","This is because …",r],
-    ["E","具体例","For example, …",e],
-    ["A","再主張","So, I think "+ending(t,agree)]
+    ["A","主張",s.stance==="pro"?"I agree with the idea.":"I disagree with the idea."],
+    ["R","理由","This is because …","どうしてそう思う？"],
+    ["E","具体例","For example, …","どんな場面が思い浮かぶ？"]
   ];
-  return `<div class="frames">${rows.map(([n,ja,en,part])=>`<div><b class="letter">${n}</b><strong>${ja}</strong><p lang="en">${en}${part?`<small class="keycue"><span lang="ja">${part.ja}</span>　${keyword(part)}</small>`:""}</p></div>`).join("")}</div>`;
+  if(!prep) rows.push(["A","再主張","So, I think …"]);
+  return `<div class="frames">${rows.map(([letter,label,en,question])=>`
+    <div><b class="letter">${letter}</b><strong>${label}</strong>
+      <p lang="en">${en}${prep && question?`<small lang="ja">${question}</small>`:""}</p></div>`).join("")}</div>`;
 }
 
-const ways = [
-  ["例外","Some students …"],
-  ["解決策","We can …"],
-  ["優先順位","I think A is more important than B."]
-];
-function reply(s,t,option){
-  return `<div class="response">
-    <p lang="en">I understand what you mean, but …</p>
-    <div class="choice"><div class="ways" role="group" aria-label="切り返し方">
-    ${ways.map(([label],i)=>`<button data-way="${i}" aria-pressed="${option===i}">${label}</button>`).join("")}
-    </div><p id="starter" lang="en" aria-live="polite">${ways[option][1]}</p></div>
-    <p lang="en">So, I still think ${ending(t,s.stance==="pro")}</p></div>`;
+function exchange(lines){
+  return `<div class="exchange">${lines.map(([label,en])=>`
+    <div><b>${label}</b><p lang="en">${en}</p></div>`).join("")}</div>`;
 }
-
-export function setWay(option) {
-  document.querySelectorAll("[data-way]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.way)===option)));
-  document.querySelector("#starter").textContent=ways[option][1];
-}
-function counter(t,s) {
-  const example=t[s.stance];
-  return `<div class="quote"><b>反論の例</b><p lang="en">${example.counter}</p>
-    <details><summary>日本語</summary><p>${example.point}</p></details></div>`;
-}
-export const counterHint = s=>modalFrame("反論のヒント",counter(topics[s.topic],s)+
-  `<div class="info"><b>自分で作るなら</b><p class="english">But what if …?</p></div>`);
+const counter = () => exchange([
+  ["相手の意見を振り返る","You said …"],
+  ["自分の考えを伝える","But I think …"]
+]);
+const reply = () => exchange([
+  ["反論を受けて答える","I understand what you mean, but …"],
+  ["もう一度、自分の意見を伝える","So, I still think …"]
+]);
 
 const note = (id, title, hint, memos) => `<label class="note">${title}<textarea rows="2" data-note="${id}" maxlength="350" placeholder="${hint}">${esc(memos[id])}</textarea></label>`;
 export function notes(s,speaking,memos){
@@ -231,63 +164,63 @@ export function notes(s,speaking,memos){
   let fields;
   if(review) fields=note("reflection","相手に何と言われ、どう答えた？","言いたかったことを日本語で書いてもOK",memos)+
     note("next","次に使う英語のキーワード","言いたかったことを簡単な英語に",memos);
-  else if(speaking && ["counter","reply"].includes(s.phase)) fields=note("answer","何と言われ、どう答える？","相手の心配は何だろう？",memos)+
+  else if(speaking && ["counter","reply"].includes(s.phase)) fields=note("answer","何と言われ、どう答える？","どの言葉に答えたい？",memos)+
     note("reason","最初の理由と具体例","",memos)+note("words","英語のキーワード","",memos);
-  else if(speaking) fields=note("reason","理由と具体例","誰が、いつ、どうなる？",memos)+note("words","英語のキーワード","単語やフレーズだけでOK",memos);
-  else fields=note("heard","相手の理由・具体例","聞き取れたことを短く",memos)+note("question","反論のアイデア","何が気になった？",memos);
+  else if(speaking) fields=note("reason","理由と具体例","自分の言葉で短く",memos)+note("words","英語のキーワード","単語やフレーズだけでOK",memos);
+  else fields=note("heard","相手の理由・具体例","聞き取れたことを短く",memos)+note("question","自分の反論","何が気になった？",memos);
   return modalFrame(review?"振り返り":"自分用メモ",`<div id="notepad"><p class="muted">相手には見えません。退出すると消えます。</p>
     ${fields}${button("close","完了","primary yellow wide","check")}</div>`);
 }
-export function hints(s,speaking,memo){
-  const {r,e}=speaking ? planFor(s,memo) : {};
-  const t=topics[s.topic], side=mySide(s,speaking?s.speaker:other(s.speaker));
-  const examples = speaking && s.topic===0 && s.stance==="pro"?`<details><summary>AREAの例</summary>
-    <p class="english">I agree with the idea.<br>Exercise helps us reduce stress.<br>For example, I walk my dog after I finish my homework. I always feel better after our walk.<br>So, I think high school students should exercise every day.</p></details>`:"";
-  const variant=!speaking && t[s.stance].extra?`<details><summary>別の反論例</summary><p class="english">${t[s.stance].extra}</p></details>`:"";
-  const intro = !speaking?`<p class="english">But what if …?</p>`:
-    s.phase==="reply"||s.phase==="counter"?`<p class="english">That’s true, but …</p>`:`<p class="english">When I …, I …</p>`;
-  return modalFrame("表現ヒント",`${r?`<details><summary>選んだ内容の言い方</summary>${sample(r,e)}</details>`:""}<div class="words">${t[side].words.map(w=>`<span>${w}</span>`).join("")}</div>
-  <div class="info">${intro}</div>
-  ${examples}${variant}
-  <details><summary>聞き返す</summary><p class="english">Could you say that again?<br>Do you mean …?</p></details>
-  <details><summary>Lesson 9 の表現</summary><p class="english">Students who … <small>〜する生徒</small><br>It helps students … <small>生徒が〜するのに役立つ</small></p>
-    <p>get enough sleep / stay up late / concentrate better / improve your mood / feel less stress</p></details>
-  <details><summary>3つの切り返し方</summary>
-    <b>例外を挙げる</b><p class="english">Some students already walk to school every day.</p>
-    <b>解決策を示す</b><p class="english">We can exercise at home on snowy days.</p>
-    <b>優先順位を示す</b><p class="english">I think getting enough sleep is more important than exercising every day.</p>
-  </details>`);
+// Alternative sentence starters only. Do not suggest a topic-specific argument.
+export function hints(s,speaking){
+  const replying=s.phase==="counter" || s.phase==="reply";
+  const lines=!speaking ? [
+    ["相手の意見を確かめる","Do you mean …?"],
+    ["別の見方を伝える","I see your point, but …"],
+    ["もし〜なら？","What if …?"]
+  ] : replying ? [
+    ["相手の意見を受け止める","That’s true, but …"],
+    ["条件をつける","Even if …, I think …"],
+    ["比べる","I think … is more important than …"]
+  ] : [
+    ["理由を言う","One reason is that …"],
+    ["自分の場合を話す","In my case, …"],
+    ["経験を話す","When I …, I …"],
+    ["まとめる","That’s why I think …"]
+  ];
+  return modalFrame("表現ヒント",exchange(lines)+
+    `<details><summary>聞き返す</summary><p class="english" lang="en">Could you say that again?</p></details>`);
 }
 
-function speakingGuide(s,t,option,memo){
-  if(s.phase==="prep") return brainstorm(s,memo);
-  if(s.phase==="claim") return ["意見を伝えよう",frames(s,t,memo)];
+function speakingGuide(s){
+  if(s.phase==="prep") return ["理由と例を考えよう",frames(s)];
+  if(s.phase==="claim") return ["意見を伝えよう",frames(s)];
   if(s.phase==="counter") return ["相手の反論を聞こう",listen("聞き返すなら","Could you say that again?")];
-  return ["反論に答えよう",reply(s,t,option)];
+  return ["反論に答えよう",reply()];
 }
 function listen(tag,phrase){
   return `<div class="listen">${image(false)}<div><b>${tag}</b><p lang="en">${phrase}</p></div></div>`;
 }
-function listeningGuide(s,t){
-  if(s.phase==="prep") return ["反論を考えよう",info(t)];
+function listeningGuide(s){
+  if(s.phase==="prep") return ["反論の準備をしよう",counter()];
   if(s.phase==="claim") return ["相手の理由を聞こう",listen("聞き返すなら","Could you say that again?")];
-  if(s.phase==="counter") return ["反論を1つ返そう",counter(t,s)];
+  if(s.phase==="counter") return ["反論を1つ返そう",counter()];
   return ["相手の答えを聞こう",listen("最後にひと言","Thank you for sharing your ideas!")];
 }
 export function preview(s,speaking,memos) {
   const keys=speaking?(["counter","reply"].includes(s.phase)?["answer","words"]:["reason","words"]):["heard","question"];
   return keys.map(k=>memos[k]?.trim()).filter(Boolean).join("　/　");
 }
-export function practice(s,seat,memos,option=1){
+export function practice(s,seat,memos){
   const shared=seat==="shared", active=owner(s), me=shared?active:seat, mine=active===me;
   const speaking=me===s.speaker, t=topics[s.topic], prep=s.phase==="prep", last=s.phase==="reply";
   const side=mySide(s,me);
-  const [title,content]=speaking?speakingGuide(s,t,option,memos):listeningGuide(s,t);
+  const [title,content]=speaking?speakingGuide(s):listeningGuide(s);
   const turn=shared?role(me)+"の番":mine?"あなたの番":"相手の番";
   const signal=prep?timer(s,mine):
     `<span class="turn ${mine?"yellow":"purple"}">${icon(mine?"mic":"phones")}${turn}</span>`;
   const action=mine?button("pass",prep?"話し始める":last?"話し終えた":"相手に渡す","primary yellow wide",last?"check":"arrow"):"";
-  const quick=!speaking && (prep || s.phase==="claim")?smallAction("counterHint","反論例","book"):smallAction("hints","表現ヒント","book");
+  const quick=smallAction("hints","表現ヒント","book");
   const previewText=shared?"":preview(s,speaking,memos);
   const who=shared?role(me):"自分";
   return `<section class="scene practice ${prep?"preparing":""}">

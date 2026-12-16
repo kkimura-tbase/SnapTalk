@@ -1,13 +1,13 @@
-import { topics } from "./topics.js?v=4";
-import { initial, advance, validState, owner, other, remaining, formatTime } from "./game.js?v=4";
-import { Room, newCode, newKey } from "./room.js?v=4";
-import * as ui from "./view.js?v=4";
+import { topics } from "./topics.js?v=5";
+import { initial, advance, validState, owner, other, remaining, formatTime } from "./game.js?v=5";
+import { Room, newCode, newKey } from "./room.js?v=5";
+import * as ui from "./view.js?v=5";
 
 const $ = s=>document.querySelector(s);
 const root=$("#app"), dialog=$("#modal");
 const storage="snaptalk-mini-debate-v4";
 let session=null, game=initial(), room=null, status="home", error="";
-let memos={1:{},2:{}}, option=1, covered=false;
+let memos={1:{},2:{}}, covered=false;
 let pending=false, offset=0, messageTimer, pendingTimer, guard=0;
 function save() {
   try {
@@ -38,7 +38,7 @@ function render(scroll=true) {
     if(covered && seat==="shared") html=ui.handoff(game);
     else if(["choose","stance"].includes(game.phase)) html=ui.selection(game,seat);
     else if(game.phase==="review") html=ui.review(game,seat);
-    else html=ui.practice(game,seat,memos[game.round],option);
+    else html=ui.practice(game,seat,memos[game.round]);
   }
   root.innerHTML=html;
   if(scroll) {
@@ -71,7 +71,6 @@ function change(next) {
   pending=false;
   clearTimeout(pendingTimer);
   if(next.phase==="choose" && previous.phase==="review"){
-    option=1;
     if(next.round===1) memos={1:{},2:{}};
   }
   covered=session.seat==="shared" && (["counter","reply"].includes(next.phase) ||
@@ -163,7 +162,7 @@ function reset(start=null,code="") {
   room?.stop(true);
   room=null;
   game=initial(); covered=false; offset=0;
-  option=1; memos={1:{},2:{}};
+  memos={1:{},2:{}};
   status="home"; error=""; pending=false; clearTimeout(pendingTimer);
   session=start?{seat:start,code:start==="host"?newCode():code,key:start==="guest"?newKey():"",paired:false}:null;
   history.replaceState(null,"",location.pathname+location.search);
@@ -186,18 +185,6 @@ function onClick(e) {
     dispatch("retime",{duration:Number(b.dataset.time)});
     return;
   }
-  if(b.dataset.idea && game.phase==="prep" && (session.seat==="shared" || session.seat===game.speaker)){
-    ui.selectIdea(game,memos[game.round],b.dataset.idea,Number(b.dataset.index));
-    guard=performance.now()+350;
-    save();
-    render();
-    return;
-  }
-  if(b.dataset.way!==undefined) {
-    option=Number(b.dataset.way);
-    ui.setWay(option);
-    return;
-  }
   switch(act){
     case "host": reset("host");break;
     case "join": show(ui.joinForm());break;
@@ -207,12 +194,10 @@ function onClick(e) {
     case "close": dialog.close();break;
     case "history": show(ui.historyView(memos,game.round));break;
     case "retime": show(ui.timeMenu(game));break;
-    case "sample": show(ui.ideaExample(game,memos[game.round]));break;
     case "motion": show(ui.topicInfo(game));break;
     case "notes": show(ui.notes(game,session.seat===game.speaker,memos[game.round]));break;
-    case "counterHint": show(ui.counterHint(game));break;
     case "repick": case "rethink": dispatch(act);break;
-    case "hints": show(ui.hints(game,session.seat==="shared"?owner(game)===game.speaker:session.seat===game.speaker,memos[game.round]));break;
+    case "hints": show(ui.hints(game,session.seat==="shared"?owner(game)===game.speaker:session.seat===game.speaker));break;
     case "leave":
       if(!session.paired && session.seat!=="shared"){reset();break;}
       show(ui.modalFrame("練習を終了しますか？",`<p id="exit-confirm">このタブのメモは消えます。必要な内容はワークシートに写しておこう。</p><div class="actions">${ui.button("close","戻る","secondary","")}${ui.button("exit","終了する","primary yellow","exit")}</div>`));

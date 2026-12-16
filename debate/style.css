@@ -77,8 +77,6 @@ input{margin-top:12px}
 #code{font-size:clamp(29px,7vw,40px);font-weight:800;letter-spacing:.17em;text-align:center;font-variant-numeric:tabular-nums}
 #code::placeholder{color:#c2c3d0}
 #input-error{color:#97251d;font-size:14px;font-weight:bold;margin-block:12px}
-.words{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.words span{display:inline-block;border-radius:8px;background:var(--soft);font-weight:650;padding:3px 9px}
 summary,.link{cursor:pointer;font-weight:700;color:#533b9f}
 details p{margin-top:9px}
 .center{text-align:center}
@@ -126,7 +124,7 @@ textarea::placeholder{color:#787d87;font-size:14px}
 .scene h1{font-size:clamp(25px,3.2vw,34px);line-height:1.35;letter-spacing:-.025em}
 .scene .eyebrow{font-size:13px;color:var(--muted);white-space:nowrap;letter-spacing:.1em}
 .scene .wide{margin-top:26px;min-height:59px;font-size:19px}
-.leadtag,.turn,.timer,.quiet,.context button,.stance,.ways,.accessories,.listen,.frames>div{display:flex;align-items:center}
+.leadtag,.turn,.timer,.quiet,.context button,.stance,.accessories,.listen,.frames>div{display:flex;align-items:center}
 .leadtag{font-size:16px;gap:7px;font-weight:700}
 .quiet{gap:7px;font-size:15px;color:#41495c;padding-inline:6px}
 .quiet:hover,.context button:hover{text-decoration:underline;text-underline-offset:5px}
@@ -154,9 +152,9 @@ textarea::placeholder{color:#787d87;font-size:14px}
 .topic:not(:disabled):hover,.topic:not(:disabled):active{border-color:var(--ink);background:#fff9e0}
 .sidepick{text-align:center;max-width:675px}
 .sidepick h1{margin:22px 0}
-.motion,.prep-note{border-radius:15px;padding:20px;background:#f5f4ef;text-align:left}
-.motion p[lang],.prep-note p[lang],.quote p[lang]{font-size:clamp(21px,2.45vw,26px);font-weight:700;line-height:1.42}
-.motion p+p,.prep-note p+p{margin-top:10px;font-size:16px}
+.motion{border-radius:15px;padding:20px;background:#f5f4ef;text-align:left}
+.motion p[lang]{font-size:clamp(21px,2.45vw,26px);font-weight:700;line-height:1.42}
+.motion p+p{margin-top:10px;font-size:16px}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0 19px}
 .sides .btn{flex-direction:column;gap:2px;font-size:26px;min-height:96px}
 .sides span{font-size:16px;font-weight:650}
@@ -179,57 +177,52 @@ textarea::placeholder{color:#787d87;font-size:14px}
 .frames strong{flex:none;width:59px;font-size:16px}
 .frames>div:nth-child(2) .letter{background:var(--purple)}
 .frames>div:nth-child(3) .letter{background:#a7e5d3}
-.frames p,.response p,.listen p{font-size:clamp(20px,2.35vw,24px);line-height:1.35;font-weight:650}
-.response{border-top:1px solid var(--line);padding-top:16px}
-.choice,.quote{background:#f4f1ff;border-radius:15px;padding:17px 20px}
-.choice{margin:16px 0}
-.ways{gap:8px;margin-bottom:11px}
-.ways button{background:#fff;border:1.5px solid #cccad6;border-radius:11px;padding:7px 17px;font-size:15px}
-.ways button[aria-pressed="true"]{background:var(--purple);border-color:var(--ink)}
-.quote>b,.listen b{display:block;font-size:14px;margin-bottom:6px;color:#5c498c}
-.quote summary{padding:10px 0 0;font-size:14px}
+.frames p,.exchange p,.listen p{font-size:clamp(20px,2.35vw,24px);line-height:1.35;font-weight:650}
+.listen b{display:block;font-size:14px;margin-bottom:6px;color:#5c498c}
+.frames p small{display:block;font-size:15px;font-weight:500;margin-top:3px;color:var(--muted)}
+.exchange>div{border-top:1px solid var(--line);padding:14px 0}
+.practice .exchange>div:last-child{padding-bottom:0}
+.exchange b{display:block;font-size:15px;color:var(--muted);margin-bottom:4px}
+dialog .exchange>div{padding-block:11px}
+dialog .exchange p{font-size:20px}
 .listen{gap:24px;justify-content:center;padding:8px 0}
 .listen .mascot{width:26%;max-width:151px}
 .listen>div{padding:18px;background:#f4f1ff;border-radius:15px}
 #preview{display:flex;justify-content:start;width:100%;margin-top:16px;gap:10px;text-align:left;padding:10px 15px;border-radius:12px;background:#fff5ce}
 #preview span{font-size:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-line}
 #notepad .wide{margin-top:20px}
-dialog .words{margin-bottom:15px}
 dialog details{border-top:1px solid var(--line);padding:12px 0}
-dialog .quote details{border:none;padding:0}
 dialog details>b{display:block;margin-top:10px;font-size:14px}
-dialog .quote{margin-bottom:15px}
 @media (max-height:780px) and (min-width:711px){
  .scene{margin-top:14px}.practice{margin-top:0}.focus,.practice .focus{padding:23px 30px}
  .practice .prompt{margin-bottom:17px}.context{margin-bottom:8px}.scene .wide{margin-top:20px;min-height:55px}
- .frames>div{padding-block:10px}.accessories{margin-top:12px}.choice{margin-block:12px;padding:14px 18px}
- .response{padding-top:13px}.waiting .mascot{width:125px}.topic{min-height:57px;padding-block:9px}
+ .frames>div{padding-block:10px}.accessories{margin-top:12px}
+ .waiting .mascot{width:125px}.topic{min-height:57px;padding-block:9px}
 }
 @media(max-width:710px){
  .scene{margin-top:10px}.scene .eyebrow{font-size:11px;letter-spacing:.04em}.scene h1{font-size:clamp(21px,5.6vw,26px)}
  .focus,.practice .focus{padding:20px 17px}.leadtag,.context button,.stance{font-size:14px}
  .picker .prompt{margin:13px 0;gap:8px}.picker .quiet{font-size:13px;padding-inline:10px}
  .topic{font-size:17px;padding:10px;gap:11px;min-height:57px}.topic b,.letter{width:32px;height:32px;font-size:17px}
- .motion,.prep-note,.quote,.choice{padding:15px}.motion p+p,.prep-note p+p{font-size:14px}
+ .motion{padding:15px}.motion p+p{font-size:14px}
  .sides{gap:12px}.sides .btn{font-size:23px;padding-inline:12px}.sides span{font-size:15px}
  .practice{margin-top:-6px}.context{gap:5px;margin:0 0 8px}.context button{font-size:13px;gap:2px}
  .practice .prompt{flex-wrap:wrap;gap:10px;margin-bottom:17px}.turn,.timer{font-size:13px;padding:5px 9px;gap:4px}
  .timer{font-size:18px}.turn .icon,.timer .icon{width:16px;height:16px}
  .frames>div{display:grid;grid-template-columns:32px 1fr;gap:3px 11px;padding-block:10px}
  .frames .letter{grid-row:span 2}.frames p{grid-column:2}.frames strong{font-size:13px;color:var(--muted)}
- .frames p,.response p,.listen p,.motion p[lang],.prep-note p[lang],.quote p[lang]{font-size:19px}
+ .frames p,.exchange p,.listen p,.motion p[lang]{font-size:19px}
  .scene .wide{font-size:17px;margin-top:21px;min-height:53px}
  .listen{flex-direction:column;gap:12px}.listen .mascot{width:118px}.listen>div{padding:14px;width:100%}
- .ways{gap:5px}.ways button{font-size:14px;flex:1;padding:6px 3px}
  .accessories{gap:5px 12px;margin-top:10px}.quiet{padding-inline:2px;font-size:14px;gap:5px}
  .waiting .mascot{width:130px}.review .quiet{display:inline-flex}
 }
 @media(max-width:440px){
  .practice .prompt{align-items:start;flex-direction:column}.topic{gap:8px}.context button{max-width:51%}
- .ways button{font-size:13px}.ways button:last-child{flex:1.2}.sidepick h1{margin:18px 0}
+ .sidepick h1{margin:18px 0}
 }
 
-/* Preparation time and optional guided brainstorming */
+/* Preparation time */
 .duration{display:flex;align-items:center;justify-content:center;gap:9px;margin:22px auto 0;font-weight:750}
 .duration select{min-height:45px;border:1.5px solid var(--ink);border-radius:10px;padding:6px 13px;background:white;color:var(--ink);font:inherit;font-size:17px;cursor:pointer}
 .duration select:focus-visible{outline:3px solid #7056cf;outline-offset:3px}
@@ -240,51 +233,17 @@ button.timer .icon:last-child{width:16px;height:16px;transform:rotate(90deg)}
 .time-options .btn{min-height:52px;padding:8px 3px;font-size:16px}
 .time-options .btn:last-child{grid-column:1/-1}
 .current-time{background:var(--yellow)}
-.think>p{font-size:clamp(18px,2.25vw,22px);font-weight:700;line-height:1.5;color:var(--ink);margin-bottom:15px}
-.think>small{display:block;text-align:center;margin-top:10px;font-size:14px}
-.ideas,.ready-plan{display:grid;gap:10px}
-.ideas button,.picked{font-size:18px;text-align:left;justify-content:flex-start;padding:13px 18px;min-height:57px;border:1.5px solid #c8c6d5;border-radius:14px;background:#fff;gap:13px;line-height:1.42}
-.ideas button:before{content:"";flex:none;width:11px;height:11px;border:1.5px solid var(--ink);border-radius:50%;background:var(--purple)}
-.ideas button:nth-child(2):before{background:#a4e6d3}
-.ideas button:nth-child(3):before{background:var(--yellow)}
-.ideas .icon{margin-left:auto}
-.picked{width:100%;border:1.5px solid transparent;background:#f4f1ff;gap:14px}
-.picked .letter{background:var(--purple)}
-.picked[data-idea="e"]{background:#e7f8f3}
-.picked[data-idea="e"] .letter{background:#a4e6d3}
-.picked small{margin-left:auto;text-decoration:underline;text-underline-offset:4px;flex:none;font-size:14px}
-.picked span[lang]{display:block;font-size:21px;font-weight:700;margin-top:4px}
-.picked+p{margin-top:20px}
-.ready-plan .quiet{margin:2px auto 0}
-.preparing .ready-plan~.wide{margin-top:14px}
-.sample b{font-size:15px;color:#5c498c}
-.sample p[lang]{font-weight:650;font-size:20px;margin:4px 0 18px}
-.sample p:last-child{font-size:14px}
-.keycue{display:block;font-size:17px;line-height:1.45;font-weight:650;color:#503985;margin-top:4px}
-.keycue span{color:var(--muted);font-size:15px;font-weight:600}
-.frames>div:has(.keycue) p{min-width:0}
 @media(hover:hover){
-  .ideas button:hover,.picked:hover{background:#fff8d9;border-color:var(--ink)}
   button.timer:hover{box-shadow:0 2px var(--ink)}
 }
 @media(max-height:780px) and (min-width:711px){
   .preparing .prompt{margin-bottom:16px}
-  .ideas button{min-height:50px;padding-block:10px}
-  .think>p{margin-bottom:11px}
-  .frames:has(.keycue)>div{padding-block:7px}
-  .frames:has(.keycue) p{font-size:21px}
-  .frames:has(.keycue)~.wide{margin-top:14px}
-  .keycue{font-size:16px;margin-top:2px}
 }
 @media(max-width:710px){
   .preparing .prompt{gap:10px;align-items:center;flex-direction:row}
   .preparing .prompt h1{font-size:20px}
   .timer{min-height:39px}
   .preparing .timer .icon:last-child{width:14px}
-  .duration{margin-top:16px}.sidepick .sides{margin-top:16px}
-  .picked,.ideas button{padding:12px;font-size:16px;gap:10px;min-height:52px}
-  .picked span[lang]{font-size:18px}
-  .picked small,.think>small{font-size:13px}
-  .keycue,.keycue span{font-size:14px}
+  .frames p small,.exchange b{font-size:14px}
   .time-options{grid-template-columns:repeat(2,1fr)}
 }
