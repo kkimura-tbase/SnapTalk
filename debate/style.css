@@ -228,3 +228,63 @@ dialog .quote{margin-bottom:15px}
  .practice .prompt{align-items:start;flex-direction:column}.topic{gap:8px}.context button{max-width:51%}
  .ways button{font-size:13px}.ways button:last-child{flex:1.2}.sidepick h1{margin:18px 0}
 }
+
+/* Preparation time and optional guided brainstorming */
+.duration{display:flex;align-items:center;justify-content:center;gap:9px;margin:22px auto 0;font-weight:750}
+.duration select{min-height:45px;border:1.5px solid var(--ink);border-radius:10px;padding:6px 13px;background:white;color:var(--ink);font:inherit;font-size:17px;cursor:pointer}
+.duration select:focus-visible{outline:3px solid #7056cf;outline-offset:3px}
+.sidepick .sides{margin-top:21px}
+button.timer{min-height:44px}
+button.timer .icon:last-child{width:16px;height:16px;transform:rotate(90deg)}
+.time-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.time-options .btn{min-height:52px;padding:8px 3px;font-size:16px}
+.time-options .btn:last-child{grid-column:1/-1}
+.current-time{background:var(--yellow)}
+.think>p{font-size:clamp(18px,2.25vw,22px);font-weight:700;line-height:1.5;color:var(--ink);margin-bottom:15px}
+.think>small{display:block;text-align:center;margin-top:10px;font-size:14px}
+.ideas,.ready-plan{display:grid;gap:10px}
+.ideas button,.picked{font-size:18px;text-align:left;justify-content:flex-start;padding:13px 18px;min-height:57px;border:1.5px solid #c8c6d5;border-radius:14px;background:#fff;gap:13px;line-height:1.42}
+.ideas button:before{content:"";flex:none;width:11px;height:11px;border:1.5px solid var(--ink);border-radius:50%;background:var(--purple)}
+.ideas button:nth-child(2):before{background:#a4e6d3}
+.ideas button:nth-child(3):before{background:var(--yellow)}
+.ideas .icon{margin-left:auto}
+.picked{width:100%;border:1.5px solid transparent;background:#f4f1ff;gap:14px}
+.picked .letter{background:var(--purple)}
+.picked[data-idea="e"]{background:#e7f8f3}
+.picked[data-idea="e"] .letter{background:#a4e6d3}
+.picked small{margin-left:auto;text-decoration:underline;text-underline-offset:4px;flex:none;font-size:14px}
+.picked span[lang]{display:block;font-size:21px;font-weight:700;margin-top:4px}
+.picked+p{margin-top:20px}
+.ready-plan .quiet{margin:2px auto 0}
+.preparing .ready-plan~.wide{margin-top:14px}
+.sample b{font-size:15px;color:#5c498c}
+.sample p[lang]{font-weight:650;font-size:20px;margin:4px 0 18px}
+.sample p:last-child{font-size:14px}
+.keycue{display:block;font-size:17px;line-height:1.45;font-weight:650;color:#503985;margin-top:4px}
+.keycue span{color:var(--muted);font-size:15px;font-weight:600}
+.frames>div:has(.keycue) p{min-width:0}
+@media(hover:hover){
+  .ideas button:hover,.picked:hover{background:#fff8d9;border-color:var(--ink)}
+  button.timer:hover{box-shadow:0 2px var(--ink)}
+}
+@media(max-height:780px) and (min-width:711px){
+  .preparing .prompt{margin-bottom:16px}
+  .ideas button{min-height:50px;padding-block:10px}
+  .think>p{margin-bottom:11px}
+  .frames:has(.keycue)>div{padding-block:7px}
+  .frames:has(.keycue) p{font-size:21px}
+  .frames:has(.keycue)~.wide{margin-top:14px}
+  .keycue{font-size:16px;margin-top:2px}
+}
+@media(max-width:710px){
+  .preparing .prompt{gap:10px;align-items:center;flex-direction:row}
+  .preparing .prompt h1{font-size:20px}
+  .timer{min-height:39px}
+  .preparing .timer .icon:last-child{width:14px}
+  .duration{margin-top:16px}.sidepick .sides{margin-top:16px}
+  .picked,.ideas button{padding:12px;font-size:16px;gap:10px;min-height:52px}
+  .picked span[lang]{font-size:18px}
+  .picked small,.think>small{font-size:13px}
+  .keycue,.keycue span{font-size:14px}
+  .time-options{grid-template-columns:repeat(2,1fr)}
+}

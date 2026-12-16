@@ -1,11 +1,11 @@
-import { topics } from "./topics.js?v=3";
-import { initial, advance, validState, owner, other } from "./game.js?v=3";
-import { Room, newCode, newKey } from "./room.js?v=3";
-import * as ui from "./view.js?v=3";
+import { topics } from "./topics.js?v=4";
+import { initial, advance, validState, owner, other, remaining, formatTime } from "./game.js?v=4";
+import { Room, newCode, newKey } from "./room.js?v=4";
+import * as ui from "./view.js?v=4";
 
 const $ = s=>document.querySelector(s);
 const root=$("#app"), dialog=$("#modal");
-const storage="snaptalk-mini-debate-v3";
+const storage="snaptalk-mini-debate-v4";
 let session=null, game=initial(), room=null, status="home", error="";
 let memos={1:{},2:{}}, option=1, covered=false;
 let pending=false, offset=0, messageTimer, pendingTimer, guard=0;
@@ -49,9 +49,9 @@ function render(scroll=true) {
 }
 function tick() {
   if(status!=="online" || game.phase!=="prep") return;
-  const seconds=Math.max(0,Math.min(60,Math.ceil((game.until-Date.now()-offset)/1000)));
+  const seconds=remaining(game,Date.now()+offset);
   const label=$("#timer");
-  if(label) label.textContent=seconds===60?"1:00":"0:"+String(seconds).padStart(2,"0");
+  if(label) label.textContent=seconds===null?"制限なし":formatTime(seconds);
   if(seconds===0 && session.seat!=="guest") apply("host",{kind:"time",rev:game.rev});
 }
 setInterval(tick,250);
@@ -80,7 +80,8 @@ function change(next) {
   guard=(previous.phase==="prep" && next.phase==="claim") ||
     (previous.phase==="stance" && next.phase==="prep") || covered ? performance.now()+400 : 0;
   save();
-  if(dialog.open && !$("#exit-confirm")) dialog.close();
+  const updatingTime=previous.phase==="prep" && next.phase==="prep";
+  if(dialog.open && !$("#exit-confirm") && !(updatingTime && $("#notepad"))) dialog.close();
   render();
 }
 function apply(seat,a) {
@@ -179,7 +180,19 @@ function onClick(e) {
   const act=b.dataset.act;
   if(["pass","reveal"].includes(act) && performance.now()<guard) return;
   if(b.dataset.topic!==undefined) return dispatch("pick",{topic:Number(b.dataset.topic)});
-  if(b.dataset.side) return dispatch("side",{stance:b.dataset.side});
+  if(b.dataset.side) return dispatch("side",{stance:b.dataset.side,duration:Number($("#duration").value)});
+  if(b.dataset.time!==undefined) {
+    dialog.close();
+    dispatch("retime",{duration:Number(b.dataset.time)});
+    return;
+  }
+  if(b.dataset.idea && game.phase==="prep" && (session.seat==="shared" || session.seat===game.speaker)){
+    ui.selectIdea(game,memos[game.round],b.dataset.idea,Number(b.dataset.index));
+    guard=performance.now()+350;
+    save();
+    render();
+    return;
+  }
   if(b.dataset.way!==undefined) {
     option=Number(b.dataset.way);
     ui.setWay(option);
@@ -193,11 +206,13 @@ function onClick(e) {
     case "help": show(ui.help());break;
     case "close": dialog.close();break;
     case "history": show(ui.historyView(memos,game.round));break;
+    case "retime": show(ui.timeMenu(game));break;
+    case "sample": show(ui.ideaExample(game,memos[game.round]));break;
     case "motion": show(ui.topicInfo(game));break;
     case "notes": show(ui.notes(game,session.seat===game.speaker,memos[game.round]));break;
     case "counterHint": show(ui.counterHint(game));break;
     case "repick": case "rethink": dispatch(act);break;
-    case "hints": show(ui.hints(game,session.seat==="shared"?owner(game)===game.speaker:session.seat===game.speaker));break;
+    case "hints": show(ui.hints(game,session.seat==="shared"?owner(game)===game.speaker:session.seat===game.speaker,memos[game.round]));break;
     case "leave":
       if(!session.paired && session.seat!=="shared"){reset();break;}
       show(ui.modalFrame("練習を終了しますか？",`<p id="exit-confirm">このタブのメモは消えます。必要な内容はワークシートに写しておこう。</p><div class="actions">${ui.button("close","戻る","secondary","")}${ui.button("exit","終了する","primary yellow","exit")}</div>`));

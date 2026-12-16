@@ -1,10 +1,16 @@
-import { topics } from "./topics.js?v=3";
+import { topics } from "./topics.js?v=4";
 
+export const durations = new Map([[30,"30秒"],[60,"1分"],[90,"1分30秒"],[120,"2分"],[180,"3分"],[300,"5分"],[0,"制限なし"]]);
+export const formatTime = seconds => `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
+export function remaining(s,now=Date.now()) {
+  if(s.phase!=="prep" || !s.duration) return null;
+  return Math.min(s.duration,Math.max(0,Math.ceil((s.until-now)/1000)));
+}
 export const phases = ["choose","stance","prep","claim","counter","reply","review"];
 export const other = seat => seat === "host" ? "guest" : "host";
 export const initial = () => ({
   rev: 0, round: 1, phase: "choose", speaker: "guest", topic: -1,
-  previous: -1, stance: "", until: 0, ready: []
+  previous: -1, stance: "", duration: 60, until: 0, ready: []
 });
 export function validState(s) {
   return s && Number.isSafeInteger(s.rev) && s.rev >= 0 && [1,2].includes(s.round)
@@ -12,7 +18,8 @@ export function validState(s) {
     && Number.isInteger(s.previous) && s.previous >= -1 && s.previous < topics.length
     && (s.phase === "choose" ? s.topic === -1 && s.stance === "" :
       Number.isInteger(s.topic) && !!topics[s.topic] && (s.phase==="stance" ? s.stance==="" : ["pro","con"].includes(s.stance)))
-    && Number.isSafeInteger(s.until) && Array.isArray(s.ready)
+    && durations.has(s.duration) && Number.isSafeInteger(s.until)
+    && (s.phase==="prep" && s.duration ? s.until>0 : s.until===0) && Array.isArray(s.ready)
     && s.ready.length <= 1 && s.ready.every(x => ["host","guest"].includes(x));
 }
 export function owner(s) {
@@ -30,9 +37,9 @@ export function advance(s, seat, a, now = Date.now()) {
   if (s.phase === "review") {
     if (a.kind !== "ready" || s.ready.includes(seat)) return s;
     if (!s.ready.length) return changed({ready:[seat]});
-    return changed({...initial(), round:s.round===1?2:1, speaker:other(s.speaker), previous:s.topic});
+    return changed({...initial(), duration:s.duration, round:s.round===1?2:1, speaker:other(s.speaker), previous:s.topic});
   }
-  if (a.kind === "time" && seat === "host" && s.phase === "prep" && now >= s.until) {
+  if (a.kind === "time" && seat === "host" && s.phase === "prep" && s.duration>0 && now >= s.until) {
     return changed({phase:"claim",until:0});
   }
   if (s.phase === "stance" && a.kind === "repick" && seat === other(s.speaker)) {
@@ -46,7 +53,13 @@ export function advance(s, seat, a, now = Date.now()) {
   }
   if (s.phase === "stance") {
     if (a.kind !== "side" || !["pro","con"].includes(a.stance)) return s;
-    return changed({phase:"prep",stance:a.stance,until:now+60000});
+    const duration=a.duration===undefined ? s.duration : a.duration;
+    if(!durations.has(duration)) return s;
+    return changed({phase:"prep",stance:a.stance,duration,until:duration ? now+duration*1000 : 0});
+  }
+  if (s.phase === "prep" && a.kind === "retime") {
+    if(!durations.has(a.duration)) return s;
+    return changed({duration:a.duration,until:a.duration ? now+a.duration*1000 : 0});
   }
   if (s.phase === "prep" && a.kind === "rethink") {
     return changed({phase:"stance",stance:"",until:0});
