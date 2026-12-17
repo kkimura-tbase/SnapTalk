@@ -1,7 +1,7 @@
 import { topics } from "./topics.js?v=6";
 import { initial, advance, validState, owner, other, remaining, formatTime } from "./game.js?v=6";
 import { Room, newCode, newKey } from "./room.js?v=6";
-import * as ui from "./view.js?v=6";
+import * as ui from "./view.js?v=6.1";
 
 import { reactions, modes, cleanLine, outgoing, incoming } from "./coach.js?v=6";
 const $ = s=>document.querySelector(s);
@@ -82,8 +82,16 @@ function change(next) {
     // A partner's decision must not dismiss an open notebook or disrupt typing.
     const seat=session.seat;
     if(previous.show.includes(seat) && !next.show.includes(seat))delete memo().signed;
-    if(previous.show.includes(seat)!==next.show.includes(seat) || next.show.length===2)updateComparison();
-    $("#review-actions").innerHTML=ui.reviewActions(next,seat);
+    if(previous.show.includes(seat)!==next.show.includes(seat) ||
+       (previous.show.length!==2 && next.show.length===2))updateComparison();
+    // Never replace a button underneath a partner's concurrent tap.
+    const statusLine=$("#review-actions .peer-ready");
+    if(statusLine && !next.request && !next.ready.includes(seat)){
+      statusLine.textContent=ui.partnerStatus(next,seat);
+    } else if(previous.request?.id!==next.request?.id || previous.request?.by!==next.request?.by ||
+      previous.ready.includes(seat)!==next.ready.includes(seat)){
+      $("#review-actions").innerHTML=ui.reviewActions(next,seat);
+    }
     save();
     return;
   }

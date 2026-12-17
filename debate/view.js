@@ -271,6 +271,10 @@ export function comparison(s,seat,memo){
     ${button("share","一言を共有","secondary","people",!value.trim())}</div>
     <p class="share-notice">2人とも押すと、この一言だけを相手に見せます。共有せずに進んでもOK。</p>`;
 }
+export function partnerStatus(s,seat){
+  if(s.ready.length && !s.ready.includes(seat)) return s.round===1?"相手は次の準備ができました。":"相手はもう一度練習したいようです。";
+  return s.show.length===1 && !s.show.includes(seat)?"相手が一言の共有を希望しています。":"";
+}
 export function reviewActions(s,seat){
   const first=s.round===1, shared=seat==="shared", ready=s.ready.includes(seat);
   if(s.request) {
@@ -280,12 +284,13 @@ export function reviewActions(s,seat){
       ${smallAction("cancel",asking?"取り消す":"今回は見送る")}</div>`;
   }
   if(ready)return `<p class="standby">相手の準備を待っています…</p>${smallAction("wait","取り消す")}`;
-  const status=s.ready.length?"相手は次の準備ができました。":s.show.length===1 && !s.show.includes(seat)?"相手が一言の共有を希望しています。":"";
+
   const retry=`<div class="retry-set"><strong>${shared?"もう一度練習するなら":"もう一度練習する場面をペアに提案"}</strong>
     <div>${drills.map(([id,name])=>`<button data-drill="${id}">${icon("retry")}${name}</button>`).join("")}</div></div>`;
-  return `${retry}${status?`<p class="peer-ready" role="status">${status}</p>`:""}
+  return `${retry}
     ${first?button("ready","交代して2回目へ","primary yellow wide","swap"):button("leave","練習を終える","primary yellow wide","check")}
-    ${first?"":smallAction("ready","もう一度、最初から","swap")}`;
+    ${first?"":smallAction("ready","もう一度、最初から","swap")}
+    <p class="peer-ready" role="status">${partnerStatus(s,seat)}</p>`;
 }
 export function review(s,seat,memo={}){
   const shared=seat==="shared";

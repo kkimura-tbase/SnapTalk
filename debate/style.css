@@ -295,9 +295,16 @@ button.timer .icon:last-child{width:16px;height:16px;transform:rotate(90deg)}
 .retry-set button{font-size:15px;gap:6px;padding-inline:13px}
 .retry-set .icon{width:16px;height:16px}
 #review-actions .standby,.request{margin-top:17px}
+.peer-ready:empty{display:none}
 .peer-ready{font-size:14px;margin-top:12px;color:#5c429b;font-weight:bold}
 @media(max-height:780px) and (min-width:711px){
- .practice .focus,.review .focus{padding:19px 26px}
+ .practice .focus,.review .focus{padding:16px 24px}
+ .practice .context{margin-bottom:4px}
+ .practice .target-box{padding-block:7px;margin-bottom:9px}
+ .practice .one-line{margin-top:9px;padding-block:5px}
+ .practice .accessories{margin-top:6px}
+ .practice .starters .phrase-row{padding-block:7px}
+ main:has(.practice){padding-top:9px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
  .phrase-row{padding-block:8px}
  .practice .wide{margin-top:16px;min-height:52px}
  .practice .prompt{margin-bottom:13px}
