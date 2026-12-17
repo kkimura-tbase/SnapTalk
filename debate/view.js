@@ -1,7 +1,10 @@
-import { topics } from "./topics.js?v=5";
-import { owner, other, durations, formatTime } from "./game.js?v=5";
+import { topics } from "./topics.js?v=6";
+import { owner, durations, formatTime, drills, drill, targets } from "./game.js?v=6";
+
+import { modes, reactions, area, counter, reply, responses } from "./coach.js?v=6";
 
 const paths = {
+  retry:"M3 11a9 9 0 1 1 2 7M3 4v7h7",
   help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1",
   list:"M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4",
   tablet:"M6 3h12q2 0 2 2v14q0 2-2 2H6q-2 0-2-2V5q0-2 2-2ZM11 17h2",
@@ -59,10 +62,11 @@ export const help = () => modalFrame("練習の進め方",`<ol class="help">
   <li><b>聞き手がルームを作る</b><p>話し手は6桁のコードで参加します。</p></li>
   <li><b>聞き手が論題を選ぶ</b><p>初めてなら練習用の「0」がおすすめです。</p></li>
   <li><b>話し手が自分の立場を選ぶ</b><p>準備時間を選んでから、賛成か反対を押します。聞き手は逆の立場になります。</p></li>
-  <li><b>理由と具体例を考える</b><p>英語の「…」の続きを自分の言葉で考えよう。準備中はタイマーを押して時間を変更できます。</p></li>
-  <li><b>主張 → 反論 → 切り返し</b><p>話し終えたら、黄色いボタンで相手に渡そう。</p></li>
-  <li><b>役割を交代</b><p>2回目は別の論題で挑戦しよう。</p></li></ol>
-  <p class="muted">2台で共有するのは論題、立場、準備時間、進行状況です。マイク・録音機能はありません。会話は対面や通話で行ってください。メモはこのタブだけに残り、退出時に消えます。</p>`);
+  <li><b>使いたい表現をタップ</b><p>「練習」は一覧、「挑戦」は各段階で1つ、「本番」は表現なし。内容は自分で考えよう。</p></li>
+  <li><b>主張 → 反論 → 切り返し</b><p>話し終えたら黄色いボタンで交代。聞くときは、英語で声をかけながら合図を送れます。反論する箇所を選ぶと言い出しが変わります。</p></li>
+  <li><b>伝わり方を見比べる</b><p>「伝えたい理由」と「聞き取った理由」は短い一言でOK。終了後に2人が「一言を共有」を押すと、この一言だけをペアで見比べられます。入力せず進んでもOK。</p></li>
+  <li><b>もう一度、または交代</b><p>やり直したい場面を選んでペアで再挑戦。2回目は役割を交代して別の論題で練習します。</p></li></ol>
+  <p class="muted">「自分用メモ」は相手に送られません。1台モードでは両者の一言を同じ画面で確認します。マイクや録音機能はありません。会話は対面や通話で行ってください。</p>`);
 export function lobby(status,s,error){
   const invite=status==="invite", fail=status==="error", again=status==="reconnecting";
   return `<section class="center card lobby">${image(s.seat==="guest")}
@@ -131,32 +135,71 @@ function timer(s,mine){
   return mine?`<button class="timer" data-act="retime" aria-label="残り時間を変更">${content}${icon("next")}</button>`:`<span class="timer">${content}</span>`;
 }
 
-// The opener reflects the speaker's choice. The rest stays open for the student.
-function frames(s) {
-  const prep=s.phase==="prep";
-  const rows=[
-    ["A","主張",s.stance==="pro"?"I agree with the idea.":"I disagree with the idea."],
-    ["R","理由","This is because …","どうしてそう思う？"],
-    ["E","具体例","For example, …","どんな場面が思い浮かぶ？"]
-  ];
-  if(!prep) rows.push(["A","再主張","So, I think …"]);
-  return `<div class="frames">${rows.map(([letter,label,en,question])=>`
-    <div><b class="letter">${letter}</b><strong>${label}</strong>
-      <p lang="en">${en}${prep && question?`<small lang="ja">${question}</small>`:""}</p></div>`).join("")}</div>`;
-}
 
-function exchange(lines){
-  return `<div class="exchange">${lines.map(([label,en])=>`
-    <div><b>${label}</b><p lang="en">${en}</p></div>`).join("")}</div>`;
+// In practice mode all choices are visible. Challenge keeps one per step.
+function starters(rows,book,mode,prep=false,focus=false){
+  return `<div class="starters${focus?" focus-step":""}">${rows.map(([key,letter,label,items,prompt])=>{
+    const selected=book[key];
+    const keyText=letter?`<b class="letter letter-${letter}">${letter}</b>`:"";
+    const strategy=key==="strategy";
+    const phrases=items.map((en,i)=>{
+      if(mode===1 && i!==(items[selected]?selected:0))return "";
+      const content=`${strategy && !mode?`<small>${responses[i][0]}</small>`:""}<span lang="en">${en}</span>`;
+      return mode===1?`<p class="solo">${content}</p>`:
+        `<button class="phrase" data-phrase="${key}" data-index="${i}" aria-pressed="${selected===i}">${content}</button>`;
+    }).join("");
+    return `<div class="phrase-row${letter?" area-row":""}"><div class="row-label">${keyText}<strong>${label}</strong></div>
+      <div><div class="phrases${strategy?" strategies":""}" role="group" aria-label="${label}">${phrases}</div>
+      ${!mode && prompt && prep?`<p class="question">${prompt}</p>`:""}</div></div>`;
+  }).join("")}</div>`;
 }
-const counter = () => exchange([
-  ["相手の意見を振り返る","You said …"],
-  ["自分の考えを伝える","But I think …"]
-]);
-const reply = () => exchange([
-  ["反論を受けて答える","I understand what you mean, but …"],
-  ["もう一度、自分の意見を伝える","So, I still think …"]
-]);
+function targetPicker(target){
+  return `<div class="target-box"><strong>どこに反論する？</strong>
+    <div role="group" aria-label="反論する箇所">${targets.map((t,i)=>`<button data-target="${i}" aria-pressed="${i===target}">${["A","R","E"][i]}　${t}</button>`).join("")}</div></div>`;
+}
+function feedbackButtons(mode){
+  return `<div class="signals" role="group" aria-label="相手に合図を送る">${reactions.map(([jp,en],i)=>`
+    <button data-signal="${i}"><b>${jp}</b>${mode===2?"":`<span lang="en">${en}</span>`}</button>`).join("")}</div>
+    <p class="signal-help" role="status">英語で伝えながら、タップで合図を送れます</p>`;
+}
+const lineLabel = speaking=>speaking?"伝えたい理由":"聞き取った理由";
+function lineInput(speaking,value,shared=false){
+  return `<label class="one-line"><span>${lineLabel(speaking)}</span>
+    <input data-line="${speaking?"said":"heardLine"}" maxlength="80" type="text" autocomplete="off" value="${esc(value)}" placeholder="日本語でもOK（任意）">
+    <small>${shared?"最後に2人で確認":"終了後に共有を選べます"}</small></label>`;
+}
+function switcher(mode){
+  return `<div class="modes" role="group" aria-label="表現の表示量">${modes.map((label,i)=>`<button data-mode="${i}" aria-pressed="${mode===i}" title="${["表現を一覧表示","表現を各段階に1つ表示","表現を非表示"][i]}">${label}</button>`).join("")}</div>`;
+}
+function board(s,speaking,mine,shared,memo,mode){
+  const prep=s.phase==="prep", target=memo.target??-1, book=memo.picks||{};
+  const retry=drill(s.drill);
+  const opening=speaking&&(prep || s.phase==="claim");
+  const hearing=!prep && !mine;
+  let title,content="";
+  if(hearing) {
+    title=retry?`${retry[1]}を聞こう`:s.phase==="claim"?"相手の理由を聞こう":s.phase==="counter"?"相手の反論を聞こう":"相手の答えを聞こう";
+    content=feedbackButtons(mode);
+    if(!mode && s.phase==="claim" && !retry) content+=targetPicker(target);
+  } else if(opening){
+    title=prep?"理由と例を考えよう":"意見を伝えよう";
+    const focus=["reason","example"].includes(s.drill);
+    const rows=area(s.stance==="pro").filter(([key])=>!focus || key===s.drill);
+    content=starters(rows,book,mode,prep || focus,focus);
+  } else if(!speaking){
+    title=prep?"反論の準備をしよう":"反論を1つ返そう";
+    content=(!mode?targetPicker(target):"")+starters(counter(target),book,mode);
+  } else {
+    title="反論に答えよう";
+    content=(s.target>=0?`<div class="focus-tag">${targets[s.target]}への反論</div>`:"")+starters(reply,book,mode);
+  }
+  if(retry && mine)title=retry[1]+"をもう一度";
+  if(mode===2)content=`<div class="motion"><p lang="en">${topics[s.topic].motion}</p></div>`+(hearing?content:"");
+  const writing=opening || (!speaking && ["claim","counter"].includes(s.phase));
+  if(mode!==2 && writing && !retry)
+    content+=lineInput(speaking,speaking?memo.said:memo.heardLine,shared);
+  return [title,content];
+}
 
 const note = (id, title, hint, memos) => `<label class="note">${title}<textarea rows="2" data-note="${id}" maxlength="350" placeholder="${hint}">${esc(memos[id])}</textarea></label>`;
 export function notes(s,speaking,memos){
@@ -171,83 +214,87 @@ export function notes(s,speaking,memos){
   return modalFrame(review?"振り返り":"自分用メモ",`<div id="notepad"><p class="muted">相手には見えません。退出すると消えます。</p>
     ${fields}${button("close","完了","primary yellow wide","check")}</div>`);
 }
-// Alternative sentence starters only. Do not suggest a topic-specific argument.
-export function hints(s,speaking){
-  const replying=s.phase==="counter" || s.phase==="reply";
-  const lines=!speaking ? [
-    ["相手の意見を確かめる","Do you mean …?"],
-    ["別の見方を伝える","I see your point, but …"],
-    ["もし〜なら？","What if …?"]
-  ] : replying ? [
-    ["相手の意見を受け止める","That’s true, but …"],
-    ["条件をつける","Even if …, I think …"],
-    ["比べる","I think … is more important than …"]
-  ] : [
-    ["理由を言う","One reason is that …"],
-    ["自分の場合を話す","In my case, …"],
-    ["経験を話す","When I …, I …"],
-    ["まとめる","That’s why I think …"]
-  ];
-  return modalFrame("表現ヒント",exchange(lines)+
-    `<details><summary>聞き返す</summary><p class="english" lang="en">Could you say that again?</p></details>`);
-}
-
-function speakingGuide(s){
-  if(s.phase==="prep") return ["理由と例を考えよう",frames(s)];
-  if(s.phase==="claim") return ["意見を伝えよう",frames(s)];
-  if(s.phase==="counter") return ["相手の反論を聞こう",listen("聞き返すなら","Could you say that again?")];
-  return ["反論に答えよう",reply()];
-}
-function listen(tag,phrase){
-  return `<div class="listen">${image(false)}<div><b>${tag}</b><p lang="en">${phrase}</p></div></div>`;
-}
-function listeningGuide(s){
-  if(s.phase==="prep") return ["反論の準備をしよう",counter()];
-  if(s.phase==="claim") return ["相手の理由を聞こう",listen("聞き返すなら","Could you say that again?")];
-  if(s.phase==="counter") return ["反論を1つ返そう",counter()];
-  return ["相手の答えを聞こう",listen("最後にひと言","Thank you for sharing your ideas!")];
-}
 export function preview(s,speaking,memos) {
   const keys=speaking?(["counter","reply"].includes(s.phase)?["answer","words"]:["reason","words"]):["heard","question"];
   return keys.map(k=>memos[k]?.trim()).filter(Boolean).join("　/　");
 }
-export function practice(s,seat,memos){
+
+export function practice(s,seat,memos={},mode=0){
   const shared=seat==="shared", active=owner(s), me=shared?active:seat, mine=active===me;
   const speaking=me===s.speaker, t=topics[s.topic], prep=s.phase==="prep", last=s.phase==="reply";
   const side=mySide(s,me);
-  const [title,content]=speaking?speakingGuide(s):listeningGuide(s);
+  const [title,content]=board(s,speaking,mine,shared,memos,mode);
   const turn=shared?role(me)+"の番":mine?"あなたの番":"相手の番";
   const signal=prep?timer(s,mine):
     `<span class="turn ${mine?"yellow":"purple"}">${icon(mine?"mic":"phones")}${turn}</span>`;
-  const action=mine?button("pass",prep?"話し始める":last?"話し終えた":"相手に渡す","primary yellow wide",last?"check":"arrow"):"";
-  const quick=smallAction("hints","表現ヒント","book");
-  const previewText=shared?"":preview(s,speaking,memos);
+  const label=s.drill?"振り返りに戻る":prep?"話し始める":last?"話し終えた":"相手に渡す";
+  const action=mine?button("pass",label,"primary yellow wide",last || s.drill?"check":"arrow"):"";
+  const previewText=shared || mode===2?"":preview(s,speaking,memos);
   const who=shared?role(me):"自分";
+  const hint=!mode && (prep || mine)?'<span class="pick-help">使いたい表現をタップ</span>':"";
   return `<section class="scene practice ${prep?"preparing":""}">
     <div class="row context">${round(s)}
       <button data-act="motion" aria-label="論題を確認　${t.title}">${s.topic}　${t.title}${icon("next")}</button>
       <b class="stance ${side}">${who}は${stance(side)}</b></div>
     <div class="card focus">
-      <div class="row prompt">${signal}<h1>${title}</h1></div>
+      <div class="row prompt">${signal}<h1>${title}</h1>${switcher(mode)}</div>
       ${content}
-      ${!shared?`<button id="preview" data-act="notes" ${previewText?"":"hidden"}>${icon("note")}<span>${esc(previewText)}</span></button>`:""}
+      ${!shared && mode!==2?`<button id="preview" data-act="notes" ${previewText?"":"hidden"}>${icon("note")}<span>${esc(previewText)}</span></button>`:""}
       ${action}
     </div>
-    <div class="accessories">${quick}${!shared?smallAction("notes","メモ","note"):""}
+    <div class="accessories">${hint}${!shared && mode!==2?smallAction("notes","自分用メモ","note"):""}
       ${prep&&mine?smallAction("rethink","立場を選び直す"):""}</div>
   </section>`;
 }
 
-export function review(s,seat){
-  const shared=seat==="shared", ready=s.ready.includes(seat), first=s.round===1;
-  return scene(s,`${round(s)}${image(!first)}
-    <h1>${first?"1回目、おつかれさま！":"2回の練習が終わりました！"}</h1>
-    ${shared?'<p>言いたかったことをワークシートに書こう。</p>':
-      `<div class="accessories">${smallAction("notes","振り返りを書く","note")}${smallAction("history",first?"メモを見る":"2回分のメモを見る","book")}</div>`}
-    ${ready?'<p class="standby">相手の準備を待っています…</p>':
-      first?button("ready","交代して2回目へ","primary yellow wide","swap"):button("leave","練習を終える","primary yellow wide","check")}
-    ${!first&&!ready?smallAction("ready","もう一度練習する","swap"):""}
-    ${shared?"":"<small>終了するとメモは消えます。</small>"}`,"review waiting");
+function pairResult(said,heard){
+  return `<div class="comparison">
+    <div><b>話し手が伝えたかった理由</b><p>${esc(said || "記入なし")}</p></div>
+    <div><b>聞き手が聞き取った理由</b><p>${esc(heard || "記入なし")}</p></div>
+  </div><p class="compare-prompt">同じ意味で伝わった？　違っていたら、言い直してみよう。</p>`;
+}
+export function comparison(s,seat,memo){
+  if(seat==="shared"){
+    return memo.said || memo.heardLine?pairResult(memo.said,memo.heardLine):'<p>伝えたかった理由と、聞き取った理由を2人で話してみよう。</p>';
+  }
+  const speaking=s.speaker===seat, signed=s.show.includes(seat);
+  const value=memo[speaking?"said":"heardLine"] || "";
+  if(s.show.length===2){
+    if(!memo.partner)return '<p class="standby">一言を交換しています…</p>';
+    const mine=memo.signed?.text || value;
+    return speaking?pairResult(mine,memo.partner):pairResult(memo.partner,mine);
+  }
+  if(signed)return `<p class="standby">相手が共有を選ぶと表示されます。</p>
+    <p class="signed">${esc(memo.signed?.text || value)}</p>${smallAction("unshare","共有を取り消す")}`;
+  return `<div class="share-row"><label>${lineLabel(speaking)}
+    <input data-line="${speaking?"said":"heardLine"}" maxlength="80" autocomplete="off" value="${esc(value)}" placeholder="日本語でもOK（任意）"></label>
+    ${button("share","一言を共有","secondary","people",!value.trim())}</div>
+    <p class="share-notice">2人とも押すと、この一言だけを相手に見せます。共有せずに進んでもOK。</p>`;
+}
+export function reviewActions(s,seat){
+  const first=s.round===1, shared=seat==="shared", ready=s.ready.includes(seat);
+  if(s.request) {
+    const asking=s.request.by===seat, name=drill(s.request.id)[1];
+    const text=asking?`「${name}」の再挑戦を提案しました。`:`相手から「${name}」の再挑戦のリクエストです。`;
+    return `<div class="request"><h2>${text}</h2>${asking?"":button("accept","一緒にやり直す","primary yellow wide","retry")}
+      ${smallAction("cancel",asking?"取り消す":"今回は見送る")}</div>`;
+  }
+  if(ready)return `<p class="standby">相手の準備を待っています…</p>${smallAction("wait","取り消す")}`;
+  const status=s.ready.length?"相手は次の準備ができました。":s.show.length===1 && !s.show.includes(seat)?"相手が一言の共有を希望しています。":"";
+  const retry=`<div class="retry-set"><strong>${shared?"もう一度練習するなら":"もう一度練習する場面をペアに提案"}</strong>
+    <div>${drills.map(([id,name])=>`<button data-drill="${id}">${icon("retry")}${name}</button>`).join("")}</div></div>`;
+  return `${retry}${status?`<p class="peer-ready" role="status">${status}</p>`:""}
+    ${first?button("ready","交代して2回目へ","primary yellow wide","swap"):button("leave","練習を終える","primary yellow wide","check")}
+    ${first?"":smallAction("ready","もう一度、最初から","swap")}`;
+}
+export function review(s,seat,memo={}){
+  const shared=seat==="shared";
+  return scene(s,`${round(s)}
+    <h1>理由はどう伝わった？</h1>
+    <div id="compare">${comparison(s,seat,memo)}</div>
+    <div id="review-actions" aria-live="polite">${reviewActions(s,seat)}</div>
+    ${shared?"":`<div class="accessories">${smallAction("notes","振り返りを書く","note")}${smallAction("history",s.round===1?"メモを見る":"2回分のメモを見る","book")}</div>`}
+    ${shared?"":"<small>自分用メモは相手に送られません。退出すると消えます。</small>"}`,"review");
 }
 export function historyView(memos,roundNumber) {
   const fields={reason:"理由と具体例",words:"キーワード",heard:"相手の理由",question:"反論",answer:"切り返し",reflection:"振り返り",next:"次に使う英語"};
